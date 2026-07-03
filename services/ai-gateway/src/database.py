@@ -1,4 +1,5 @@
 import asyncpg
+import json
 import redis.asyncio as aioredis
 from typing import Optional
 import logging
@@ -83,7 +84,7 @@ async def log_audit_event(
             resource_id,
             ip_address,
             user_agent,
-            str(metadata) if metadata else None,
+            json.dumps(metadata) if metadata else None,
         )
     except Exception as e:
         logger.error(f"Failed to write audit log: {e}")
@@ -103,7 +104,7 @@ async def log_chat_message(
             session_id,
             role,
             content,
-            str(guardrail_result) if guardrail_result else None,
+            json.dumps(guardrail_result) if guardrail_result else None,
         )
     except Exception as e:
         logger.error(f"Failed to log chat message: {e}")

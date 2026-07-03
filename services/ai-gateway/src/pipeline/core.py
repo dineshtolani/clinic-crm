@@ -253,9 +253,11 @@ class Pipeline:
         """Stage 5: RAG Context Retrieval"""
         try:
             context = await rag_pipeline.get_context(message, max_tokens=2000)
+            if not context:
+                return "[Note: Clinic data temporarily unavailable. Responses are based on general knowledge only. Please consult your healthcare provider for specific medical information.]"
             return context
         except Exception:
-            return ""
+            return "[Note: Clinic data temporarily unavailable. Responses are based on general knowledge only. Please consult your healthcare provider for specific medical information.]"
 
     def _stage_build_prompt(
         self,

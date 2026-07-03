@@ -16,11 +16,8 @@ class RAGPipeline:
     async def initialize(self):
         try:
             import chromadb
-            from chromadb.config import Settings as ChromaSettings
 
-            self._client = chromadb.Client(ChromaSettings(
-                anonymized_telemetry=False,
-            ))
+            self._client = chromadb.Client()
 
             self._collection = self._client.get_or_create_collection(
                 name=self.collection_name,

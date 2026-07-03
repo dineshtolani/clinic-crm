@@ -1,3 +1,4 @@
+import os
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 from typing import List
@@ -21,7 +22,7 @@ class Settings(BaseSettings):
     redis_port: int = 6379
     redis_password: str = "change-me"
 
-    jwt_secret_key: str = "change-me"
+    jwt_secret_key: str = os.getenv("JWT_SECRET_KEY", "change-me-use-openssl-rand-hex-32")
     jwt_algorithm: str = "HS256"
 
     cors_origins: str = "http://localhost:3000,http://localhost:8080"

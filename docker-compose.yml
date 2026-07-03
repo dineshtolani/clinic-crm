@@ -41,15 +41,22 @@ services:
     networks:
       - clinic-net
 
-  # ─── Mock LLM Server (for testing, replace with Ollama in production) ──
+  # ─── Ollama LLM Server ──────────────────────────────────────
   ollama:
-    build:
-      context: ./services/ai-gateway
-      dockerfile: Dockerfile.mock
+    image: ollama/ollama:latest
     container_name: clinic-ollama
     restart: unless-stopped
     ports:
       - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
     networks:
       - clinic-net
 
