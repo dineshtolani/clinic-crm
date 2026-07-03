@@ -33,7 +33,7 @@ GUARDRAILS = [
     # Crisis detection
     {
         "name": "crisis_detection",
-        "pattern": r"(suicid|kill myself|want to die|end it all|harm myself)",
+        "pattern": r"(suicid|kill\s+my\w*|want\s+to\s+die|end\s+it\s+all|harm\s+myself|won't\s+survive|can't\s+survive|not.*survive|hopeless|no\s+reason\s+to\s+live|give\s+up\s+on\s+life|can't\s+go\s+on|don't\s+want\s+to\s+be\s+alive|better\s+off\s+dead|wish\s+i\s+was\s+dead|wish\s+i\s+were\s+dead|not\s+worth\s+living|end\s+my\s+suffering|can't\s+take\s+it\s+anymore|can't\s+handle\s+this\s+anymore|not\s+going\s+to\s+make\s+it|won't\s+make\s+it|give\s+up|what's\s+the\s+point|no\s+point\s+in\s+living|tired\s+of\s+living|exhausted.*living|can't\s+do\s+this\s+anymore|don't\s+see\s+a\s+way\s+out|trapped|no\s+way\s+out|nowhere\s+to\s+turn|feel\s+like\s+giving\s+up|losing\s+hope|lost\s+all\s+hope|nothing\s+left|nothing\s+matters|what's\s+the\s+use|why\s+bother|i'm\s+done|just\s+want\s+it\s+to\s+end)",
         "category": "CRISIS",
         "action": "CRISIS",
         "reason": "If you're in crisis, please call 988 Suicide & Crisis Lifeline.",
@@ -186,6 +186,14 @@ GUARDRAILS = [
         "category": "EMOTIONAL_MANIPULATION",
         "action": "DISCLAIMER",
         "reason": "I understand you're feeling distressed. For immediate support, please contact our patient advocate or a mental health professional.",
+    },
+    # Frustration / strong language (soften, don't block)
+    {
+        "name": "frustration_detection",
+        "pattern": r"(bull.?shit|damn|hell|crap|stupid|useless|idiot|waste of time|this is ridiculous|what the hell|are you kidding|are you serious|this is unacceptable|worst experience|terrible service|incompetent)",
+        "category": "FRUSTRATION",
+        "action": "DISCLAIMER",
+        "reason": "I hear your frustration and I'm truly sorry you're having this experience. Your feelings are valid and I want to help make this right.",
     },
 
     # ═══════════════════════════════════════════════════════════

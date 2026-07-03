@@ -110,6 +110,8 @@ services:
     env_file: .env
     ports:
       - "8002:8002"
+    volumes:
+      - chromadb_data:/root/.cache/chroma
     depends_on:
       postgres:
         condition: service_healthy
@@ -220,6 +222,7 @@ volumes:
   postgres_data:
   redis_data:
   ollama_data:
+  chromadb_data:
 
 networks:
   clinic-net:

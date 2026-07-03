@@ -8,7 +8,7 @@ import type {
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 const AUTH_BASE = process.env.NEXT_PUBLIC_AUTH_URL || 'http://localhost:8001';
 
-const api = axios.create({ baseURL: API_BASE, timeout: 30000 });
+const api = axios.create({ baseURL: API_BASE, timeout: 60000 });
 const authApi = axios.create({ baseURL: AUTH_BASE, timeout: 15000 });
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {

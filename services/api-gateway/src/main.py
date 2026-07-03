@@ -63,7 +63,7 @@ def filter_response_headers(headers) -> dict:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.http_client = httpx.AsyncClient(timeout=30.0)
+    app.state.http_client = httpx.AsyncClient(timeout=90.0)
     logger.info("API Gateway started")
     yield
     await app.state.http_client.aclose()

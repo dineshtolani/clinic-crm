@@ -190,6 +190,7 @@ export default function ChatBot({
             placeholder={placeholder}
             rows={1}
             className="flex-1 resize-none rounded-xl border border-gray-300 px-4 py-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            style={{ backgroundColor: '#ffffff', color: '#111827' }}
           />
           <button
             onClick={sendMessage}
