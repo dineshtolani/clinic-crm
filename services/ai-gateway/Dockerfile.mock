@@ -1,0 +1,11 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir fastapi uvicorn pydantic
+
+COPY mock_llm.py .
+
+EXPOSE 11434
+
+CMD ["python", "mock_llm.py"]
