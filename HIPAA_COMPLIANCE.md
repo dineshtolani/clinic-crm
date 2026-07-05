@@ -1,4 +1,4 @@
-# HIPAA Compliance Guide for Clinic CRM
+# HIPAA Awareness Guide for Clinic CRM
 
 ## What is HIPAA?
 
@@ -12,7 +12,9 @@ A US federal law that protects patient health information (PHI) from being discl
 - Healthcare providers (doctors, clinics, hospitals) ✓
 - Health plans (insurance companies)
 - Healthcare clearinghouses
-- **Business Associates** (any vendor handling PHI on behalf of a covered entity) ✓ — This means OUR SOFTWARE must be HIPAA-compliant
+- **Business Associates** (any vendor handling PHI on behalf of a covered entity) ✓ — This system provides HIPAA-aligned security controls
+
+> **Note:** This system is an HIPAA *assistant* — it implements security controls aligned with HIPAA requirements but does not guarantee compliance. Actual compliance requires proper configuration, risk assessments, BAAs, staff training, and ongoing monitoring.
 
 ---
 

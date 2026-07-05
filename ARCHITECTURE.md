@@ -162,9 +162,9 @@ This system and its AI-powered chatbot are **informational tools only** and do n
 
 This system **must not** be used for medical emergencies. If you are experiencing a medical emergency, call your local emergency services immediately (e.g., 911 in the US, 112 in Europe, 108 in India). The AI chatbot is not equipped to handle emergency triage and may provide delayed or inappropriate responses.
 
-### 16.4 HIPAA Compliance Disclaimer
+### 16.4 HIPAA Assistant Notice
 
-While this system is designed with HIPAA compliance in mind, **compliance is not automatically guaranteed** by deploying this software. HIPAA compliance requires:
+This system is an **HIPAA assistant** — it implements security controls aligned with HIPAA requirements but does **not guarantee HIPAA compliance**. Actual compliance requires:
 
 - Proper configuration of all security controls
 - Regular risk assessments and audits

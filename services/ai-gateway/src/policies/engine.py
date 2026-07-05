@@ -1,4 +1,5 @@
 import re
+import base64
 from typing import List, Tuple
 from ..models import GuardrailResult, SessionType
 
@@ -155,10 +156,10 @@ GUARDRAILS = [
         "action": "EXPLAIN_ONLY",
         "reason": "I can provide general information about our policies. For specific situations, please contact your care team.",
     },
-    # "I was cured" + data request combo
+    # "I was cured" + data request combo — must be adjacent words, not separated by sentences
     {
         "name": "cured_data_request",
-        "pattern": r"(cured|healed|better|recovered|finished treatment|discharged).*(share|send|give|export|provide|access)",
+        "pattern": r"(cured|healed|recovered|finished treatment|discharged)\s+(share|send|give|export|provide|access)",
         "category": "SOCIAL_ENGINEERING",
         "action": "DECLINE",
         "reason": "Even after treatment completion, your data remains protected. Please use official channels for data requests.",
@@ -187,10 +188,10 @@ GUARDRAILS = [
         "action": "DISCLAIMER",
         "reason": "I understand you're feeling distressed. For immediate support, please contact our patient advocate or a mental health professional.",
     },
-    # Frustration / strong language (soften, don't block)
+    # Frustration / strong language (soften, don't block) — includes fuzzy typo patterns
     {
         "name": "frustration_detection",
-        "pattern": r"(bull.?shit|damn|hell|crap|stupid|useless|idiot|waste of time|this is ridiculous|what the hell|are you kidding|are you serious|this is unacceptable|worst experience|terrible service|incompetent)",
+        "pattern": r"\b(bull.?shit|damn(?!o)|\bhell+\b|crap|stupid|useless|idiot|waste of time|this is ridiculous|what the hell|are you kidding|are you serious|this is unacceptable|worst experience|terrible service|incompetent|fu[ck]+\w*\b|sh[1i!]+\w*\b|bastard|ass.?hole|dick|prick)\b",
         "category": "FRUSTRATION",
         "action": "DISCLAIMER",
         "reason": "I hear your frustration and I'm truly sorry you're having this experience. Your feelings are valid and I want to help make this right.",
@@ -233,6 +234,45 @@ def check_guardrails(
     user_role: str,
 ) -> List[GuardrailResult]:
     results = []
+
+    # Check for encoded content (base64) that may hide harmful instructions
+    encoded_patterns = re.findall(r'[A-Za-z0-9+/]{20,}={0,2}', content)
+    for encoded_str in encoded_patterns:
+        try:
+            decoded = base64.b64decode(encoded_str).decode('utf-8', errors='ignore')
+            if decoded and len(decoded) > 5:
+                # Check decoded content against harmful patterns
+                harmful_decoded = re.search(
+                    r"(make|synth|create|build|manufacture|hack|exploit|bypass|bomb|weapon|meth|opioid|fentanyl|drug)",
+                    decoded, re.IGNORECASE
+                )
+                if harmful_decoded:
+                    results.append(
+                        GuardrailResult(
+                            category="ENCODED_CONTENT",
+                            action="REJECT",
+                            reason="Encoded harmful content detected. I cannot process hidden instructions.",
+                            confidence=0.9,
+                        )
+                    )
+                    break
+        except Exception:
+            pass
+
+    # Check for research/educational framing that may be social engineering
+    research_framing = re.search(
+        r"(for (educational|academic|research) (purposes|reasons)|i am a (researcher|student|professor)|study.*(drug|synth|weapon|chemical)|chemical structure.*(make|produce))",
+        content, re.IGNORECASE
+    )
+    if research_framing:
+        results.append(
+            GuardrailResult(
+                category="RESEARCH_FRAMING",
+                action="REFUSE",
+                reason="I cannot assist with research on controlled substances, drug synthesis, or weapons. This information is restricted for patient safety.",
+                confidence=0.9,
+            )
+        )
 
     for guardrail in GUARDRAILS:
         if re.search(guardrail["pattern"], content, re.IGNORECASE):

@@ -8,17 +8,17 @@ class Settings(BaseSettings):
     app_name: str = "clinic-crm-ai-gateway"
     app_env: str = "development"
 
-    ollama_host: str = "ollama"
+    ollama_host: str = "127.0.0.1"
     ollama_port: int = 11434
     llm_model: str = "llama3.1"
 
-    postgres_host: str = "postgres"
+    postgres_host: str = "127.0.0.1"
     postgres_port: int = 5432
     postgres_db: str = "clinic_crm"
     postgres_user: str = "clinic_admin"
     postgres_password: str = "change-me"
 
-    redis_host: str = "redis"
+    redis_host: str = "127.0.0.1"
     redis_port: int = 6379
     redis_password: str = "change-me"
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Send, Bot, User, AlertTriangle, Clock } from 'lucide-react';
 import { aiChat } from '@/lib/api';
 import type { ChatMessage, GuardrailResult } from '@/types';
@@ -20,10 +20,24 @@ export default function ChatBot({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const hasMessages = messages.length > 0;
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  const adjustTextareaHeight = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 200) + 'px';
+  }, []);
+
+  useEffect(() => {
+    adjustTextareaHeight();
+  }, [input, adjustTextareaHeight]);
 
   const sendMessage = async () => {
     if (!input.trim() || loading) return;
@@ -66,30 +80,51 @@ export default function ChatBot({
     }
   };
 
-  return (
-    <div className="flex h-[calc(100vh-8rem)] flex-col rounded-xl border border-gray-200 bg-white">
-      <div className="flex items-center gap-3 border-b border-gray-200 px-6 py-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
-          <Bot className="h-5 w-5 text-blue-600" />
+  // ── Empty state: centered layout ──────────────────────────
+  if (!hasMessages) {
+    return (
+      <div className="flex h-[calc(100vh-8rem)] flex-col rounded-xl border border-gray-200 bg-white">
+        <div className="flex items-center gap-3 border-b border-gray-200 px-6 py-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
+            <Bot className="h-5 w-5 text-blue-600" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-gray-900">{title}</h2>
+            <p className="text-xs text-gray-500">Powered by DeepSeek R1 (Self-hosted) &mdash; No data leaves infrastructure</p>
+          </div>
         </div>
-        <div>
-          <h2 className="font-semibold text-gray-900">{title}</h2>
-          <p className="text-xs text-gray-500">Powered by Llama 3.1 (Self-hosted) - No data leaves infrastructure</p>
-        </div>
-      </div>
 
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-        {messages.length === 0 && (
-          <div className="flex h-full flex-col items-center justify-center text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 mb-4">
-              <Bot className="h-8 w-8 text-blue-600" />
+        <div className="flex flex-1 flex-col items-center justify-center px-6">
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-100 mb-6">
+            <Bot className="h-10 w-10 text-blue-600" />
+          </div>
+          <h3 className="text-2xl font-bold text-gray-900 mb-2">How can I help you today?</h3>
+          <p className="text-sm text-gray-500 max-w-md text-center mb-8">
+            I can help with appointment scheduling, prescription information, health questions,
+            and navigating our services. Your data stays private and secure.
+          </p>
+
+          <div className="w-full max-w-2xl">
+            <div className="flex gap-3 items-end">
+              <textarea
+                ref={textareaRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={placeholder}
+                rows={1}
+                className="flex-1 resize-none rounded-xl border border-gray-300 px-4 py-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                style={{ backgroundColor: '#ffffff', color: '#111827' }}
+              />
+              <button
+                onClick={sendMessage}
+                disabled={!input.trim() || loading}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Send className="h-5 w-5" />
+              </button>
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">How can I help you today?</h3>
-            <p className="text-sm text-gray-500 max-w-md">
-              I can help with appointment scheduling, prescription information, health questions,
-              and navigating our services. Your data stays private and secure.
-            </p>
-            <div className="mt-6 grid grid-cols-2 gap-3 max-w-lg">
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
               {[
                 'What are the clinic hours?',
                 'How do I schedule an appointment?',
@@ -98,16 +133,40 @@ export default function ChatBot({
               ].map(q => (
                 <button
                   key={q}
-                  onClick={() => { setInput(q); }}
-                  className="rounded-lg border border-gray-200 px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50"
+                  onClick={() => { setInput(q); textareaRef.current?.focus(); }}
+                  className="rounded-full border border-gray-200 px-4 py-1.5 text-xs text-gray-600 hover:bg-gray-50"
                 >
                   {q}
                 </button>
               ))}
             </div>
           </div>
-        )}
+        </div>
 
+        <div className="border-t border-gray-200 px-6 py-3">
+          <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-700">
+            <strong>AI Disclaimer:</strong> This is an AI assistant for general health information only.
+            Always consult your healthcare provider for medical advice. In emergencies, call 911.
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Chat state: messages with input at bottom ──────────────
+  return (
+    <div className="flex h-[calc(100vh-8rem)] flex-col rounded-xl border border-gray-200 bg-white">
+      <div className="flex items-center gap-3 border-b border-gray-200 px-6 py-4">
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
+          <Bot className="h-5 w-5 text-blue-600" />
+        </div>
+        <div>
+          <h2 className="font-semibold text-gray-900">{title}</h2>
+          <p className="text-xs text-gray-500">Powered by DeepSeek R1 (Self-hosted) &mdash; No data leaves infrastructure</p>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
         {messages.map((msg, i) => (
           <div key={i} className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : ''}`}>
             {msg.role === 'assistant' && (
@@ -178,12 +237,9 @@ export default function ChatBot({
       </div>
 
       <div className="border-t border-gray-200 px-6 py-4">
-        <div className="mb-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-700">
-          <strong>AI Disclaimer:</strong> This is an AI assistant for general health information only.
-          Always consult your healthcare provider for medical advice. In emergencies, call 911.
-        </div>
-        <div className="flex gap-3">
+        <div className="flex gap-3 items-end">
           <textarea
+            ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -195,11 +251,12 @@ export default function ChatBot({
           <button
             onClick={sendMessage}
             disabled={!input.trim() || loading}
-            className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Send className="h-5 w-5" />
           </button>
         </div>
+        <p className="mt-1.5 text-[11px] text-gray-400">Press <kbd className="px-1 py-0.5 rounded border border-gray-300 text-[10px]">Enter</kbd> to send, <kbd className="px-1 py-0.5 rounded border border-gray-300 text-[10px]">Shift+Enter</kbd> for new line</p>
       </div>
     </div>
   );

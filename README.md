@@ -1,6 +1,6 @@
 # Clinic CRM
 
-HIPAA-compliant multi-specialty clinic CRM with AI Gateway, role-based chatbot, RAG, and multi-tenant architecture.
+HIPAA-aware multi-specialty clinic CRM with AI Gateway, role-based chatbot, RAG, and multi-tenant architecture.
 
 ## Architecture
 
@@ -24,10 +24,10 @@ See `ARCHITECTURE.md` for full system design.
 
 | Service | URL | Description |
 |---------|-----|-------------|
-| API Gateway | http://localhost:8000 | Main entry point |
+| API Gateway | http://localhost:8008 | Main entry point |
 | Auth Service | http://localhost:8001 | Authentication & authorization |
 | AI Gateway | http://localhost:8002 | AI operations |
-| API Docs | http://localhost:8000/docs | Swagger UI |
+| API Docs | http://localhost:8008/docs | Swagger UI |
 | PostgreSQL | localhost:5432 | Database |
 | Redis | localhost:6379 | Cache & sessions |
 | Ollama | http://localhost:11434 | LLM inference |
@@ -51,7 +51,9 @@ See `ARCHITECTURE.md` for full system design.
 | `hospital_admin` | Admin access, audit logs |
 | `clinic_admin` | Full admin access |
 
-## HIPAA Compliance
+## HIPAA Awareness
+
+This system implements HIPAA-aligned security controls:
 
 - All PHI encrypted at rest (pgcrypto AES-256) and in transit (TLS 1.3)
 - Immutable audit logs
@@ -59,6 +61,8 @@ See `ARCHITECTURE.md` for full system design.
 - Break glass emergency access with mandatory review
 - Patient data versioning
 - AI Gateway with guardrails
+
+> **Note:** This is an HIPAA *assistant* tool, not a HIPAA compliance guarantee. Proper configuration, risk assessments, BAAs, staff training, and ongoing monitoring are required for actual HIPAA compliance.
 
 ## Development
 
@@ -69,23 +73,26 @@ See `ARCHITECTURE.md` for full system design.
 - [x] Auth service (JWT, MFA, RBAC, 6 roles)
 - [x] API Gateway (JWT validation, rate limiting)
 - [x] AI Gateway with 9-stage pipeline
-- [x] Mock LLM server (replace with Ollama in production)
-- [x] 12 guardrail categories (emergency, prognosis, PHI, etc.)
+- [x] Ollama LLM (deepseek-r1:1.5b, self-hosted)
+- [x] 12+ guardrail categories (emergency, prognosis, PHI, social engineering)
 - [x] Patient self-registration, login, MFA
 - [x] Token refresh with rotation
 - [x] Audit logging
 
-### Phase 2 (Next)
-- [ ] Patient management service (CRUD, search, data versions)
-- [ ] Clinical operations service (appointments, encounters, notes)
-- [ ] Pharmacy service (prescriptions, dispensing, inventory)
-- [ ] Notification service (email, SMS, push)
-- [ ] Audit service (reporting, compliance export)
+### Phase 2 (Complete)
+- [x] Patient management service (CRUD, search, data versions)
+- [x] Clinical operations service (appointments, encounters, notes)
+- [x] Pharmacy service (prescriptions, dispensing, inventory)
+- [x] Notification service (email, SMS, push)
+- [x] Audit service (reporting, compliance export)
 
-### Phase 3
-- [ ] Web frontend (React/Next.js)
+### Phase 3 (Complete)
+- [x] Web frontend (Next.js 16, Tailwind CSS)
+- [x] Role-based dashboards (Patient, Doctor, Nurse, Admin, Pharmacy)
+- [x] AI chat interface with guardrail feedback
+- [x] "Who Accessed My Data?" HIPAA portal
 
-### Phase 4
+### Phase 4 (In Progress)
 - [ ] Mobile app (React Native)
 
 ### Phase 5
@@ -101,7 +108,7 @@ Private - All rights reserved
 
 ### Not Medical Advice
 
-This system and its AI-powered chatbot are **informational tools only** and do not provide medical advice, diagnosis, or treatment. The AI Gateway generates responses using a self-hosted large language model (Llama 3.1) that may contain inaccuracies or hallucinated content. Always consult a qualified healthcare professional for medical decisions.
+This system and its AI-powered chatbot are **informational tools only** and do not provide medical advice, diagnosis, or treatment. The AI Gateway generates responses using a self-hosted large language model (deepseek-r1:1.5b) that may contain inaccuracies or hallucinated content. Always consult a qualified healthcare professional for medical decisions.
 
 ### Emergency Notice
 
@@ -112,10 +119,18 @@ This system and its AI-powered chatbot are **informational tools only** and do n
 - LLMs may generate plausible-sounding but factually incorrect information
 - All AI outputs should be verified against authoritative clinical sources
 - Guardrails block known dangerous patterns but cannot guarantee detection of all unsafe requests
+- Small models (1-1.5B params) have limited factual knowledge — use larger models for production
 
-### HIPAA Compliance
+### HIPAA Assistant Notice
 
-This system is designed with HIPAA compliance in mind, but **compliance is not automatically guaranteed**. Proper configuration, risk assessments, BAAs, staff training, and ongoing monitoring are required. The developers are not liable for HIPAA violations from improper deployment or use.
+This system is an **HIPAA assistant** — it implements security controls aligned with HIPAA requirements but does **not guarantee HIPAA compliance**. Actual compliance requires:
+
+- Business Associate Agreements (BAAs) with all vendors
+- Risk assessments and security audits
+- Staff training on HIPAA policies
+- Ongoing monitoring and incident response procedures
+
+The developers are not liable for HIPAA violations from improper deployment or use.
 
 ### Data Accuracy
 
@@ -123,7 +138,7 @@ This system does not guarantee the accuracy, completeness, or timeliness of stor
 
 ### Self-Hosted LLM
 
-This system uses a self-hosted Llama 3.1 model. No PHI leaves the infrastructure. Model performance depends on hardware configuration and may have a knowledge cutoff date.
+This system uses a self-hosted deepseek-r1:1.5b model via Ollama. No PHI leaves the infrastructure. Model performance depends on hardware configuration and may have a knowledge cutoff date.
 
 ### Limitation of Liability
 

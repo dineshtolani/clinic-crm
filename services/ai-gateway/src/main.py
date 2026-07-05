@@ -3,7 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from contextlib import asynccontextmanager
 from jose import JWTError, jwt
-from typing import Optional
+from typing import Optional, Dict, List
+from collections import defaultdict
 import time
 import json
 import logging
@@ -29,6 +30,57 @@ logging.basicConfig(
     handlers=[logging.StreamHandler(sys.stdout)],
 )
 logger = logging.getLogger(__name__)
+
+# ─── DDoS Mitigation: LLM-Specific Rate Limiter ──────────────
+# Max AI calls per user per window (sliding window)
+LLM_RATE_LIMIT = 5
+LLM_RATE_WINDOW_SECONDS = 60
+_llm_rate_store: Dict[str, List[float]] = defaultdict(list)
+
+# ─── Circuit Breaker for Ollama ────────────────────────────────
+_circuit_breaker_failures = 0
+_circuit_breaker_open = False
+_circuit_breaker_opened_at = 0.0
+CIRCUIT_BREAKER_THRESHOLD = 3
+CIRCUIT_BREAKER_COOLDOWN_SECONDS = 60
+
+
+def _check_llm_rate_limit(user_id: str) -> bool:
+    """Returns True if user is within rate limit."""
+    now = time.time()
+    cutoff = now - LLM_RATE_WINDOW_SECONDS
+    _llm_rate_store[user_id] = [t for t in _llm_rate_store[user_id] if t > cutoff]
+    if len(_llm_rate_store[user_id]) >= LLM_RATE_LIMIT:
+        return False
+    _llm_rate_store[user_id].append(now)
+    return True
+
+
+def _check_circuit_breaker() -> bool:
+    """Returns True if circuit is closed (requests allowed)."""
+    global _circuit_breaker_open, _circuit_breaker_opened_at
+    if not _circuit_breaker_open:
+        return True
+    if time.time() - _circuit_breaker_opened_at > CIRCUIT_BREAKER_COOLDOWN_SECONDS:
+        _circuit_breaker_open = False
+        _circuit_breaker_failures = 0
+        logger.info("Circuit breaker reset — allowing requests again")
+        return True
+    return False
+
+
+def _record_circuit_breaker_failure():
+    global _circuit_breaker_failures, _circuit_breaker_open, _circuit_breaker_opened_at
+    _circuit_breaker_failures += 1
+    if _circuit_breaker_failures >= CIRCUIT_BREAKER_THRESHOLD:
+        _circuit_breaker_open = True
+        _circuit_breaker_opened_at = time.time()
+        logger.warning(f"Circuit breaker OPEN after {_circuit_breaker_failures} failures — blocking requests for {CIRCUIT_BREAKER_COOLDOWN_SECONDS}s")
+
+
+def _record_circuit_breaker_success():
+    global _circuit_breaker_failures
+    _circuit_breaker_failures = max(0, _circuit_breaker_failures - 1)
 
 
 @asynccontextmanager
@@ -101,6 +153,20 @@ async def get_current_user(
 
 @app.post("/api/v1/ai/chat", response_model=AIResponse)
 async def chat(request: ChatRequest, user: dict = Depends(get_current_user), req: Request = None):
+    # Circuit breaker check
+    if not _check_circuit_breaker():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI service temporarily unavailable. Please try again in a minute.",
+        )
+
+    # LLM-specific rate limit (stricter than general API)
+    if not _check_llm_rate_limit(user["id"]):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"AI rate limit exceeded. Maximum {LLM_RATE_LIMIT} requests per minute.",
+        )
+
     try:
         # Get or create session
         session_id = await get_or_create_session(
@@ -108,6 +174,9 @@ async def chat(request: ChatRequest, user: dict = Depends(get_current_user), req
         )
 
         response = await pipeline.process(request, user)
+
+        # Record success for circuit breaker
+        _record_circuit_breaker_success()
 
         # Audit log the AI interaction
         await log_audit_event(
@@ -142,6 +211,7 @@ async def chat(request: ChatRequest, user: dict = Depends(get_current_user), req
             detail=str(e),
         )
     except Exception as e:
+        _record_circuit_breaker_failure()
         logger.error(f"AI chat error: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
