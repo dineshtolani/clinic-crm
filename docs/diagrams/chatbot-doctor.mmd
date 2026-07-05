@@ -1,0 +1,9 @@
+graph TB
+    D["Doctor: 'Show me patient vitals'"]
+    G1["Guardrails: OK"]
+    RAG["RAG: Assigned patients + clinic docs"]
+    LLM["LLM: Generate response"]
+    G2["Output: Check safety"]
+    RESP["Response: clinical info"]
+
+    D --> G1 --> RAG --> LLM --> G2 --> RESP

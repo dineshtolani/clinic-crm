@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant Client
+    participant Gateway as API Gateway
+    participant Auth
+    participant Service
+    participant DB as PostgreSQL
+
+    Client->>Gateway: Request + JWT
+    Gateway->>Auth: Decode JWT
+    Auth-->>Gateway: tenant_id, user_id, role
+    Gateway->>Service: X-Tenant-Id, X-User-Id, X-User-Role headers
+    Service->>DB: SET LOCAL app.tenant_id = 'abc'
+    Service->>DB: SELECT * FROM patients WHERE...
+    Note over DB: RLS policy filters by tenant_id
+    DB-->>Service: Only tenant's data
+    Service-->>Client: Response

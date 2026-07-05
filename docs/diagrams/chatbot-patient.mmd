@@ -1,0 +1,10 @@
+graph TB
+    P["Patient: 'What are my appointments?'"]
+    G1["Guardrails: OK"]
+    RAG["RAG: Own appointment history"]
+    LLM["LLM: Generate response"]
+    G2["Output: Check safety"]
+    D["Add disclaimer"]
+    RESP["Response: empathy + info + disclaimer"]
+
+    P --> G1 --> RAG --> LLM --> G2 --> D --> RESP

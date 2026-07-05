@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant User
+    participant Auth
+    participant Redis
+    participant DB as PostgreSQL
+
+    User->>Auth: POST /api/v1/auth/login {email, password, tenant_id}
+    Auth->>DB: SELECT users WHERE email + tenant_id
+    DB-->>Auth: user record
+    Auth->>Auth: bcrypt.verify(password, hash)
+    alt Invalid credentials
+        Auth-->>User: 401 Invalid credentials
+    end
+    alt MFA enabled
+        Auth-->>User: 200 {mfa_required: true, temp_token}
+        User->>Auth: POST /api/v1/auth/mfa/verify {temp_token, code}
+        Auth->>Auth: Verify TOTP code
+    end
+    Auth->>Redis: Store session + refresh token
+    Auth->>DB: Log audit event (LOGIN)
+    Auth-->>User: 200 {access_token, refresh_token}

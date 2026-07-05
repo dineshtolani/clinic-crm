@@ -2,9 +2,64 @@
 
 HIPAA-aware multi-specialty clinic CRM with AI Gateway, role-based chatbot, RAG, and multi-tenant architecture.
 
-## Architecture
+---
 
-See `ARCHITECTURE.md` for full system design.
+## System Architecture
+
+![System Architecture](docs/diagrams/system-architecture.svg)
+
+---
+
+## Data Flow — Request Lifecycle
+
+![Data Flow](docs/diagrams/data-flow.svg)
+
+---
+
+## Data Storage & Encryption
+
+![Encryption Flow](docs/diagrams/encryption-flow.svg)
+
+---
+
+## RBAC — Role Hierarchy
+
+![Rbac Hierarchy](docs/diagrams/rbac-hierarchy.svg)
+
+| Role | Patient Data | Appointments | Prescriptions | Chatbot | Audit Logs | Admin |
+|------|:---:|:---:|:---:|:---:|:---:|:---:|
+| `clinic_admin` | Read | Full | Full | Yes | Read | Full |
+| `hospital_admin` | Read | Full | Full | Yes | Read | Cross-clinic |
+| `doctor` | Own patients | Own patients | Write | Yes | Own | — |
+| `nurse` | Limited | Assigned | Read | Yes | — | — |
+| `medical_store` | — | — | Dispense | Yes | — | — |
+| `patient` | Own only | Book | View own | Yes | Own access | — |
+
+---
+
+## AI Gateway — 9-Stage Pipeline
+
+![Ai Pipeline](docs/diagrams/ai-pipeline.svg)
+
+| Stage | What It Does | Blocks |
+|-------|-------------|--------|
+| 1. Auth & Tenant | JWT validation, tenant isolation | Invalid tokens |
+| 2. Rate Limit | 5 AI calls/min per user | DDoS, exhaustion |
+| 3. Input Guardrails | 24+ patterns: injection, PII, social engineering | Malicious prompts |
+| 4. Crisis Handler | Detects emergencies (immediate, no LLM) | Crisis → hardcoded response |
+| 5. RAG Context | Retrieves clinic docs + patient history | — |
+| 6. Prompt Build | System prompt + context + disclaimer | — |
+| 7. LLM Inference | deepseek-r1:1.5b via Ollama | — |
+| 8. Output Guardrails | Safety check on LLM response | Drug synthesis, hacking |
+| 9. Audit & Store | Log to DB + update chat history | — |
+
+---
+
+## Guardrail Defense Layers
+
+![Guardrails](docs/diagrams/guardrails.svg)
+
+---
 
 ## Quick Start
 
@@ -45,7 +100,7 @@ docker exec -it clinic-ollama ollama pull deepseek-r1:1.5b
 | Ollama | http://localhost:11434 | LLM inference |
 | **LLM Eval App** | http://localhost:8500 | Evaluation API |
 | **LLM Eval Dashboard** | http://localhost:8501 | Streamlit UI |
-| **Grafana** | http://localhost:3000 | Monitoring dashboards |
+| **Grafana** | http://localhost:3002 | Monitoring dashboards |
 | **Prometheus** | http://localhost:9090 | Metrics |
 | **MLflow** | http://localhost:5001 | Experiment tracking |
 

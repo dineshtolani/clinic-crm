@@ -1,0 +1,26 @@
+graph LR
+    subgraph "Application Layer"
+        APP["FastAPI Services"]
+    end
+
+    subgraph "Encryption Layer"
+        ENC["pgp_sym_encrypt()<br/>AES-256"]
+    end
+
+    subgraph "PostgreSQL"
+        PATIENT_DB[("patients<br/>PHI encrypted")]
+        AUDIT_DB[("audit_log<br/>IMMUTABLE")]
+        USERS_DB[("users<br/>passwords hashed")]
+        VERSIONS_DB[("patient_data_versions<br/>JSONB + data_hash")]
+    end
+
+    subgraph "Disk Layer"
+        RDS["RDS Encryption<br/>at rest"]
+    end
+
+    APP --> ENC
+    ENC --> PATIENT_DB
+    ENC --> USERS_DB
+    PATIENT_DB --> RDS
+    AUDIT_DB --> RDS
+    USERS_DB --> RDS

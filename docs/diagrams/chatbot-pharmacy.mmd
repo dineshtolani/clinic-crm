@@ -1,0 +1,9 @@
+graph TB
+    M["Pharmacist: 'Drug interactions for X?'"]
+    G1["Guardrails: OK"]
+    RAG["RAG: Prescriptions + drug reference"]
+    LLM["LLM: Generate response"]
+    G2["Output: Check safety"]
+    RESP["Response: drug info + reference"]
+
+    M --> G1 --> RAG --> LLM --> G2 --> RESP

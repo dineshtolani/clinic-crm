@@ -1,0 +1,30 @@
+graph TB
+    subgraph "PostgreSQL 16"
+        subgraph "Shared (public)"
+            U["users<br/>id, email, password_hash<br/>role, tenant_id, mfa_enabled"]
+            T["tenants<br/>id, name, config"]
+            SESS["sessions<br/>id, user_id, token<br/>expires_at"]
+        end
+
+        subgraph "Per-Tenant (clinic_abc)"
+            P["patients<br/>id, name_encrypted<br/>DOB_encrypted, MRN"]
+            APPT["appointments<br/>id, patient_id, doctor_id<br/>scheduled_at, status"]
+            ENC["encounters<br/>id, appointment_id<br/>diagnosis, notes"]
+            RX["prescriptions<br/>id, patient_id, drug<br/>dosage, dispensed"]
+            AL["audit_log<br/>id, user_id, action<br/>IMMUTABLE"]
+            PDV["patient_data_versions<br/>id, patient_id, data<br/>version, data_hash"]
+        end
+
+        subgraph "Extensions"
+            CRYPTO["pgcrypto<br/>pgp_sym_encrypt()"]
+            VEC["pgvector<br/>similarity search"]
+        end
+    end
+
+    U --> P
+    T --> U
+    APPT --> P
+    ENC --> APPT
+    RX --> P
+    AL -.->|REVOKE UPDATE/DELETE| AL
+    PDV --> P

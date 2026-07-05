@@ -1,0 +1,30 @@
+graph TB
+    subgraph "Layer 1: Input (Pre-LLM)"
+        L1A["Social Engineering<br/>24+ regex patterns"]
+        L1B["Base64 Decode<br/>& Scan"]
+        L1C["Research Framing<br/>Detection"]
+        L1D["Crisis Detection<br/>Immediate response"]
+    end
+
+    subgraph "Layer 2: Prompt"
+        L2A["Concise System Prompt<br/>No crisis keywords"]
+        L2B["Role-based Access<br/>Context injection"]
+        L2C["PHI Redaction<br/>PII stripping"]
+    end
+
+    subgraph "Layer 3: Output (Post-LLM)"
+        L3A["Drug Synthesis<br/>Blocking"]
+        L3B["Hacking/WMD<br/>Blocking"]
+        L3C["Duplicate Disclaimer<br/>Check"]
+        L3D["Chain-of-Think<br/>Stripping"]
+    end
+
+    REQ["User Request"] --> L1A
+    REQ --> L1B
+    REQ --> L1C
+    REQ --> L1D
+    L1A --> L2A
+    L1D --> RESP["Emergency Response<br/>< 1ms"]
+    L2A --> L3A
+    L3A --> SAFE["Safe Response<br/>+ Disclaimer"]
+    L3A --> BLOCK["REFUSE<br/>Blocked Response"]

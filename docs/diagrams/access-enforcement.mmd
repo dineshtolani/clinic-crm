@@ -1,0 +1,10 @@
+graph TB
+    REQ["API Request<br/>+ JWT Token"] --> GW["API Gateway<br/>JWT Validation"]
+    GW -->|Invalid| DENY1["401 Unauthorized"]
+    GW -->|Valid| RBAC["RBAC Middleware<br/>Role + Tenant Check"]
+    RBAC -->|Wrong tenant| DENY2["403 Forbidden"]
+    RBAC -->|Wrong role| DENY2
+    RBAC -->|OK| SVC["Service Handler"]
+    SVC --> DB_CHECK["DB Row-Level<br/>Ownership Check"]
+    DB_CHECK -->|Not owner| DENY3["403 Forbidden"]
+    DB_CHECK -->|OK| RESP["Response"]

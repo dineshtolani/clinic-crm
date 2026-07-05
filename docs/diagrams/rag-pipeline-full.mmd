@@ -1,0 +1,19 @@
+graph TB
+    subgraph "Indexing Pipeline (Offline)"
+        DOCS["Clinic Documents<br/>PDF, DOCX, TXT"]
+        CHUNK["Chunking<br/>512 tokens + 50 overlap"]
+        EMBED["Embedding<br/>all-MiniLM-L6-v2"]
+        STORE["ChromaDB<br/>Vector Store"]
+        DOCS --> CHUNK --> EMBED --> STORE
+    end
+
+    subgraph "Retrieval Pipeline (Online)"
+        QUERY["User Query"]
+        Q_EMBED["Embed Query"]
+        SEARCH["Similarity Search<br/>top_k=5"]
+        RERANK["Rerank by relevance"]
+        CONTEXT["Context Bundle<br/>+ Patient History"]
+        QUERY --> Q_EMBED --> SEARCH --> RERANK --> CONTEXT
+    end
+
+    STORE -.-> SEARCH

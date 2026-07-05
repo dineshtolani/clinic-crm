@@ -4,6 +4,10 @@
 
 A HIPAA-aware, multi-tenant CRM for distributed multi-specialty clinics. Core capabilities: appointment management, role-based chatbot with RAG, patient/doctor portals, medical store operations, and comprehensive audit logging.
 
+### 1.1 High-Level Architecture
+
+![System Architecture](docs/diagrams/system-architecture.svg)
+
 ---
 
 ## 2. Role-Based Access Control (RBAC) Matrix
@@ -21,7 +25,18 @@ A HIPAA-aware, multi-tenant CRM for distributed multi-specialty clinics. Core ca
 
 ### 2.2 Permission Matrix
 
+| Role | Patient Data | Appointments | Prescriptions | Chatbot | Audit | Admin |
+|------|:---:|:---:|:---:|:---:|:---:|:---:|
+| `clinic_admin` | Read all | Full CRUD | Full | Yes | Read | Full |
+| `hospital_admin` | Read all | Full CRUD | Full | Yes | Read | Cross-clinic |
+| `doctor` | Own patients | Own patients | Write | Yes | Own | — |
+| `nurse` | Limited | Assigned | Read | Yes | — | — |
+| `medical_store` | — | — | Dispense | Yes | — | — |
+| `patient` | Own only | Book own | View own | Yes | Own access | — |
+
 ### 2.3 Access Enforcement Layers
+
+![Access Enforcement](docs/diagrams/access-enforcement.svg)
 
 ---
 
@@ -29,9 +44,15 @@ A HIPAA-aware, multi-tenant CRM for distributed multi-specialty clinics. Core ca
 
 ### 3.1 Isolation Strategy
 
-**Recommendation**: Schema-per-tenant for PHI tables, RLS as secondary defense.
+**Schema-per-tenant** for PHI tables + **RLS** as secondary defense.
 
 ### 3.2 Tenant Context Flow
+
+![Tenant Flow](docs/diagrams/tenant-flow.svg)
+
+### 3.3 Tenant Isolation Diagram
+
+![Tenant Isolation](docs/diagrams/tenant-isolation.svg)
 
 ---
 
@@ -43,15 +64,29 @@ A HIPAA-aware, multi-tenant CRM for distributed multi-specialty clinics. Core ca
 
 ### 4.3 Users Table (Shared)
 
+### 4.4 Data Storage Overview
+
+![Data Storage](docs/diagrams/data-storage.svg)
+
+### 4.5 Patient Data Versioning
+
+![Data Versioning](docs/diagrams/data-versioning.svg)
+
 ---
 
 ## 5. Authentication & Authorization Flow
 
 ### 5.1 Login Flow
 
+![Auth Flow](docs/diagrams/auth-flow.svg)
+
 ### 5.2 JWT Token Structure
 
+![Jwt Structure](docs/diagrams/jwt-structure.svg)
+
 ### 5.3 Doctor-Patient Relationship Enforcement
+
+![Doctor Patient](docs/diagrams/doctor-patient.svg)
 
 ---
 
@@ -59,9 +94,15 @@ A HIPAA-aware, multi-tenant CRM for distributed multi-specialty clinics. Core ca
 
 ### 6.1 Two-Pipeline Design
 
+![Rag Pipeline Full](docs/diagrams/rag-pipeline-full.svg)
+
 ### 6.2 Chatbot Query Flow
 
+![Data Flow](docs/diagrams/data-flow.svg)
+
 ### 6.3 Role-Based RAG Access
+
+![Rag Access](docs/diagrams/rag-access.svg)
 
 ---
 
@@ -69,9 +110,21 @@ A HIPAA-aware, multi-tenant CRM for distributed multi-specialty clinics. Core ca
 
 ### 7.1 Multi-Layer Defense
 
+![Guardrails](docs/diagrams/guardrails.svg)
+
 ### 7.2 System Prompt Template
 
+![Guardrails Prompt](docs/diagrams/guardrails-prompt.svg)
+
 ### 7.3 PII Detection Patterns
+
+| Pattern | Regex | Action |
+|---------|-------|--------|
+| SSN | `\b\d{3}-\d{2}-\d{4}\b` | Redact |
+| MRN | `\bMRN[:\s]*\w+\b` | Redact |
+| Phone | `\b\d{3}[-.]?\d{3}[-.]?\d{4}\b` | Redact |
+| Email | `\b[\w.-]+@[\w.-]+\.\w+\b` | Redact |
+| DOB | `\b\d{2}/\d{2}/\d{4}\b` | Redact |
 
 ---
 
@@ -79,11 +132,30 @@ A HIPAA-aware, multi-tenant CRM for distributed multi-specialty clinics. Core ca
 
 ### 8.1 Audit Event Schema
 
+![Audit Schema](docs/diagrams/audit-schema.svg)
+
 ### 8.2 Audit Actions Matrix
+
+| Action | Who | What | Retention |
+|--------|-----|------|-----------|
+| `LOGIN` | All users | Authentication events | 7 years |
+| `LOGIN_FAILED` | All users | Failed attempts | 7 years |
+| `VIEW_PATIENT` | Doctor, Nurse | Patient record access | 7 years |
+| `VIEW_PATIENT_DATA` | Patient | "Who accessed my data?" | 7 years |
+| `CREATE_APPOINTMENT` | Patient, Doctor | Appointment creation | 7 years |
+| `PRESCRIBE` | Doctor | Prescription write | 7 years |
+| `DISPENSE` | Medical Store | Drug dispensing | 7 years |
+| `BREAK_GLASS` | Any user | Emergency access | 7 years |
+| `EXPORT_DATA` | Admin | Data export | 7 years |
+| `AI_QUERY` | All users | Chatbot interactions | 2 years |
 
 ### 8.3 Immutable Audit Log Implementation
 
+![Immutable Audit](docs/diagrams/immutable-audit.svg)
+
 ### 8.4 Audit Log Retention
+
+![Audit Retention](docs/diagrams/audit-retention.svg)
 
 ---
 
@@ -91,9 +163,15 @@ A HIPAA-aware, multi-tenant CRM for distributed multi-specialty clinics. Core ca
 
 ### 9.1 Patient Chatbot Experience
 
+![Chatbot Patient](docs/diagrams/chatbot-patient.svg)
+
 ### 9.2 Doctor Chatbot Experience
 
+![Chatbot Doctor](docs/diagrams/chatbot-doctor.svg)
+
 ### 9.3 Medical Store Chatbot Experience
+
+![Chatbot Pharmacy](docs/diagrams/chatbot-pharmacy.svg)
 
 ---
 
@@ -106,6 +184,8 @@ A HIPAA-aware, multi-tenant CRM for distributed multi-specialty clinics. Core ca
 ---
 
 ## 11. Security Controls Summary
+
+![Security Layers](docs/diagrams/security-layers.svg)
 
 ---
 

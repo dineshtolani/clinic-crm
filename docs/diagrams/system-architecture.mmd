@@ -1,0 +1,52 @@
+graph TB
+    subgraph "Client Layer"
+        PATIENT["Patient App<br/>port 3000"]
+        ADMIN["Admin Portal"]
+        MOBILE["Mobile App"]
+    end
+
+    subgraph "Gateway Layer"
+        NGINX["Nginx TLS<br/>port 8444"]
+        APIGW["API Gateway<br/>port 8008"]
+    end
+
+    subgraph "Core Services"
+        AUTH["Auth Service<br/>port 8001"]
+        PATIENT_SVC["Patient Mgmt<br/>port 8003"]
+        CLINICAL["Clinical Ops<br/>port 8004"]
+        PHARMACY["Pharmacy<br/>port 8005"]
+        NOTIFY["Notification<br/>port 8006"]
+        AUDIT["Audit Service<br/>port 8007"]
+    end
+
+    subgraph "AI Layer"
+        AIGW["AI Gateway<br/>port 8002"]
+        OLLAMA["Ollama LLM<br/>deepseek-r1:1.5b"]
+        CHROMA["ChromaDB<br/>RAG Vectors"]
+    end
+
+    subgraph "Data Layer"
+        PG[("PostgreSQL 16<br/>pgcrypto AES-256")]
+        REDIS[("Redis<br/>Sessions + Cache")]
+    end
+
+    PATIENT --> NGINX
+    ADMIN --> NGINX
+    MOBILE --> NGINX
+    NGINX --> APIGW
+    APIGW -->|JWT + Headers| AUTH
+    APIGW --> PATIENT_SVC
+    APIGW --> CLINICAL
+    APIGW --> PHARMACY
+    APIGW --> AIGW
+    APIGW --> AUDIT
+    PATIENT_SVC --> PG
+    CLINICAL --> PG
+    PHARMACY --> PG
+    AUTH --> REDIS
+    AIGW --> OLLAMA
+    AIGW --> CHROMA
+    AIGW --> PG
+    AUDIT --> PG
+    PATIENT_SVC --> NOTIFY
+    CLINICAL --> NOTIFY

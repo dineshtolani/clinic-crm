@@ -1,0 +1,15 @@
+graph TB
+    CA["clinic_admin<br/>Full access to own clinic"]
+    HA["hospital_admin<br/>Cross-clinic admin"]
+    DOC["doctor<br/>Own patients only"]
+    NURSE["nurse<br/>Vitals + meds + notes"]
+    MS["medical_store<br/>Prescriptions + inventory"]
+    PAT["patient<br/>Own records only"]
+
+    CA -->|manages| DOC
+    CA -->|manages| NURSE
+    CA -->|manages| MS
+    HA -->|manages| CA
+    DOC -->|assigned to| PAT
+    NURSE -->|assigned to| PAT
+    PAT -->|requests| MS

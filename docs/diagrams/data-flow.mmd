@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant Client
+    participant APIGW as API Gateway
+    participant Auth
+    participant AI as AI Gateway
+    participant LLM as Ollama LLM
+    participant DB as PostgreSQL
+
+    Client->>APIGW: POST /api/v1/ai/chat {message}
+    APIGW->>APIGW: Validate JWT token
+    APIGW->>Auth: Verify token + RBAC
+    Auth-->>APIGW: role=patient, tenant_id=abc
+
+    APIGW->>AI: Forward + X-User-Id, X-Tenant-Id headers
+    AI->>AI: 1. Input Guardrails (PII, injection, crisis)
+    alt Crisis Detected
+        AI-->>Client: Immediate emergency response
+    end
+    AI->>AI: 2. RAG Context Retrieval
+    AI->>LLM: Prompt + Context
+    LLM-->>AI: Raw response
+    AI->>AI: 3. Output Guardrails (safety, quality)
+    AI->>DB: 4. Audit log + chat history
+    AI-->>Client: Safe response + disclaimer

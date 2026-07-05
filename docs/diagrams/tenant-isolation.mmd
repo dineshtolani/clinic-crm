@@ -1,0 +1,22 @@
+graph TB
+    subgraph "Shared Schema (public)"
+        USERS["users table"]
+        TENANTS["tenants table"]
+    end
+
+    subgraph "Tenant A Schema"
+        PAT_A["patients"]
+        APPT_A["appointments"]
+        AUDIT_A["audit_log"]
+    end
+
+    subgraph "Tenant B Schema"
+        PAT_B["patients"]
+        APPT_B["appointments"]
+        AUDIT_B["audit_log"]
+    end
+
+    USERS -->|tenant_id| PAT_A
+    USERS -->|tenant_id| PAT_B
+    AUDIT_A -.->|RLS| PAT_A
+    AUDIT_B -.->|RLS| PAT_B

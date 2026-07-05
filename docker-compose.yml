@@ -228,6 +228,7 @@ services:
     image: postgres:16-alpine
     container_name: clinic-eval-postgres
     restart: unless-stopped
+    profiles: ["eval"]
     environment:
       POSTGRES_USER: llmeval
       POSTGRES_PASSWORD: llmeval
@@ -248,6 +249,7 @@ services:
     image: python:3.14-slim
     container_name: clinic-eval-mlflow
     restart: unless-stopped
+    profiles: ["eval"]
     ports:
       - "5001:5000"
     volumes:
@@ -266,6 +268,7 @@ services:
     image: prom/prometheus:latest
     container_name: clinic-eval-prometheus
     restart: unless-stopped
+    profiles: ["eval"]
     ports:
       - "9090:9090"
     volumes:
@@ -281,8 +284,9 @@ services:
     image: grafana/grafana:latest
     container_name: clinic-eval-grafana
     restart: unless-stopped
+    profiles: ["eval"]
     ports:
-      - "3000:3000"
+      - "3002:3000"
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
@@ -300,6 +304,7 @@ services:
     build: ./llm-eval-platform
     container_name: clinic-eval-app
     restart: unless-stopped
+    profiles: ["eval"]
     ports:
       - "8500:8000"
     environment:
@@ -322,6 +327,7 @@ services:
     build: ./llm-eval-platform/dashboard
     container_name: clinic-eval-dashboard
     restart: unless-stopped
+    profiles: ["eval"]
     ports:
       - "8501:8501"
     environment:

@@ -1,0 +1,4 @@
+graph TB
+    WRITE["INSERT INTO audit_log"] --> TRIGGER["BEFORE UPDATE/DELETE<br/>Trigger"]
+    TRIGGER --> RAISE["RAISE EXCEPTION<br/>'Audit logs are immutable'"]
+    WRITE --> REVOKE["REVOKE UPDATE, DELETE<br/>ON audit_log FROM app_user"]

@@ -1,0 +1,7 @@
+graph LR
+    HOT["Hot: 0-90 days<br/>Full details in DB"]
+    WARM["Warm: 90 days-2 years<br/>Compressed JSONB"]
+    COLD["Cold: 2-7 years<br/>S3 archive"]
+    PURGE["After 7 years<br/>Secure delete"]
+
+    HOT --> WARM --> COLD --> PURGE
