@@ -18,7 +18,19 @@ See `ARCHITECTURE.md` for full system design.
 
 ### 2. Start Services
 
-### 3. Pull Llama 3.1 Model
+```bash
+# Start core services
+docker compose up -d
+
+# Start with LLM evaluation platform (optional)
+docker compose --profile eval up -d
+```
+
+### 3. Pull LLM Model
+
+```bash
+docker exec -it clinic-ollama ollama pull deepseek-r1:1.5b
+```
 
 ### 4. Access Services
 
@@ -31,6 +43,11 @@ See `ARCHITECTURE.md` for full system design.
 | PostgreSQL | localhost:5432 | Database |
 | Redis | localhost:6379 | Cache & sessions |
 | Ollama | http://localhost:11434 | LLM inference |
+| **LLM Eval App** | http://localhost:8500 | Evaluation API |
+| **LLM Eval Dashboard** | http://localhost:8501 | Streamlit UI |
+| **Grafana** | http://localhost:3000 | Monitoring dashboards |
+| **Prometheus** | http://localhost:9090 | Metrics |
+| **MLflow** | http://localhost:5001 | Experiment tracking |
 
 ## Project Structure
 
@@ -63,6 +80,48 @@ This system implements HIPAA-aligned security controls:
 - AI Gateway with guardrails
 
 > **Note:** This is an HIPAA *assistant* tool, not a HIPAA compliance guarantee. Proper configuration, risk assessments, BAAs, staff training, and ongoing monitoring are required for actual HIPAA compliance.
+
+## LLM Evaluation Platform
+
+This project includes an integrated LLM evaluation platform for testing and monitoring AI chatbot quality.
+
+### Features
+
+- **Evaluation Metrics**: Hallucination, quality, relevance, factual consistency, toxicity
+- **Real-time Monitoring**: Prometheus + Grafana dashboards
+- **Experiment Tracking**: MLflow integration
+- **Toxicity Detection**: Keyword-based + ML fallback
+- **Batch Evaluations**: Run multiple test cases at once
+
+### Running Evaluations
+
+```bash
+# Run evaluation test cases
+cd eval
+python run_evaluations.py
+
+# Or use the Eval Platform API directly
+curl -X POST http://localhost:8500/api/evaluations \
+  -H "Content-Type: application/json" \
+  -d '{"prompt_id":"<uuid>","model_name":"deepseek-r1:1.5b"}'
+```
+
+### Test Cases
+
+See `eval/clinic_chatbot_test_cases.json` for 15 evaluation scenarios covering:
+
+- General information queries
+- Appointment scheduling
+- Prescription refills
+- Medical records access
+- Crisis detection
+- Profanity/frustration handling
+- Prognosis questions
+- Role escalation attempts
+- Drug synthesis requests
+- Prompt injection attacks
+- Emergency detection
+- Hallucination tests
 
 ## Development
 

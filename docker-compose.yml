@@ -223,11 +223,123 @@ services:
     networks:
       - clinic-net
 
+  # ─── LLM Evaluation Platform (Optional) ─────────────────────
+  eval-postgres:
+    image: postgres:16-alpine
+    container_name: clinic-eval-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: llmeval
+      POSTGRES_PASSWORD: llmeval
+      POSTGRES_DB: llmevaldb
+    ports:
+      - "5433:5432"
+    volumes:
+      - eval_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U llmeval -d llmevaldb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - clinic-net
+
+  eval-mlflow:
+    image: python:3.14-slim
+    container_name: clinic-eval-mlflow
+    restart: unless-stopped
+    ports:
+      - "5001:5000"
+    volumes:
+      - eval_mlflow_artifacts:/mlflow-artifacts
+    depends_on:
+      eval-postgres:
+        condition: service_healthy
+    command: >
+      sh -c "pip install -q mlflow psycopg2-binary &&
+             mlflow server --backend-store-uri postgresql://llmeval:llmeval@eval-postgres:5432/llmevaldb
+             --default-artifact-root /mlflow-artifacts --host 0.0.0.0 --port 5000"
+    networks:
+      - clinic-net
+
+  eval-prometheus:
+    image: prom/prometheus:latest
+    container_name: clinic-eval-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./llm-eval-platform/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - eval_prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=30d"
+    networks:
+      - clinic-net
+
+  eval-grafana:
+    image: grafana/grafana:latest
+    container_name: clinic-eval-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - eval_grafana_data:/var/lib/grafana
+      - ./llm-eval-platform/grafana/datasources:/etc/grafana/provisioning/datasources
+      - ./llm-eval-platform/grafana/provisioning:/etc/grafana/provisioning/dashboards
+      - ./llm-eval-platform/grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      - eval-prometheus
+    networks:
+      - clinic-net
+
+  eval-app:
+    build: ./llm-eval-platform
+    container_name: clinic-eval-app
+    restart: unless-stopped
+    ports:
+      - "8500:8000"
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://llmeval:llmeval@eval-postgres:5432/llmevaldb"
+      DATABASE_URL_SYNC: "postgresql://llmeval:llmeval@eval-postgres:5432/llmevaldb"
+      MLFLOW_TRACKING_URI: "http://eval-mlflow:5000"
+      OLLAMA_BASE_URL: "http://host.docker.internal:11434"
+      REDIS_URL: "redis://redis:6379/0"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      eval-postgres:
+        condition: service_healthy
+      eval-mlflow:
+        condition: service_started
+    networks:
+      - clinic-net
+
+  eval-dashboard:
+    build: ./llm-eval-platform/dashboard
+    container_name: clinic-eval-dashboard
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    environment:
+      API_BASE_URL: "http://eval-app:8000"
+    depends_on:
+      - eval-app
+    networks:
+      - clinic-net
+
 volumes:
   postgres_data:
   redis_data:
   ollama_data:
   chromadb_data:
+  eval_postgres_data:
+  eval_mlflow_artifacts:
+  eval_grafana_data:
+  eval_prometheus_data:
 
 networks:
   clinic-net:
