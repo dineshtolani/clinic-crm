@@ -1,0 +1,21 @@
+apiVersion: 1
+
+datasources:
+  - name: App Metrics
+    type: prometheus
+    access: proxy
+    url: http://eval-app:8000/metrics
+    isDefault: false
+    editable: true
+
+  - name: PostgreSQL
+    type: postgres
+    access: proxy
+    url: eval-postgres:5432
+    user: llmeval
+    secureJsonData:
+      password: llmeval
+    jsonData:
+      database: llmevaldb
+      sslmode: disable
+      postgresVersion: 1800
